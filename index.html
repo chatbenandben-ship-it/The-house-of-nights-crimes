@@ -1,140 +1,43 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Last Summer — House Demo</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>البيت</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden}
-body{background:radial-gradient(circle at 50% 40%,#18213a,#080a14 75%);display:flex;align-items:center;justify-content:center;color:#dfe6f4;font-family:"Courier New",monospace}
-main{width:min(96vw,960px);text-align:center}
-canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;border:2px solid #29334b;border-radius:4px;box-shadow:0 0 50px #000;cursor:pointer;touch-action:manipulation}
-.instructions{margin:10px auto 0;max-width:760px;line-height:1.7;font-size:13px;color:#b4c0d6}
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden}body{display:flex;align-items:center;justify-content:center;background:#06080f;font-family:Tahoma,"Segoe UI",sans-serif}#stage{line-height:0}canvas{display:block;width:min(96vw,960px);height:auto;aspect-ratio:16/9;image-rendering:pixelated;border-radius:3px;box-shadow:0 0 90px #000,0 0 0 1px #1a2136;cursor:pointer;touch-action:none}#hint{position:absolute;left:0;right:0;bottom:-24px;text-align:center;color:#46516e;font-size:12px;line-height:1.2}
 </style>
 </head>
-<body>
-<main>
-<canvas id="game" width="480" height="270" aria-label="لعبة استكشاف المنزل"></canvas>
-<p class="instructions">اضغط أزرار الغرف للتنقل. وفي غرفة النوم الرئيسية اضغط الساعة لتبديل النهار والليل. ثم افتح العلية بحبل الطابق العلوي.</p>
-</main>
+<body><div id="stage"><canvas id="c" width="640" height="360"></canvas><div id="hint">اضغط الأزرار للتنقل · الساعة في غرفة النوم تتبع النهار والليل</div></div>
 <script>
 'use strict';
-const canvas=document.getElementById('game');
-const ctx=canvas.getContext('2d');
-ctx.imageSmoothingEnabled=false;
-const W=480,H=270,FLOOR=214;
-const state={scene:'exterior',night:false,minutes:510,hatch:false,mouse:{x:-1,y:-1},fade:0};
-
-const titles={exterior:'المنزل — الخارج',hallway:'المدخل',kitchen:'المطبخ',living:'غرفة المعيشة',yard:'الفناء الخلفي',basement:'القبو',upstairs:'الممر العلوي',master:'غرفة النوم الرئيسية',attic:'العلية',bed0:'غرفة النوم ١',bed1:'غرفة النوم ٢',bed2:'غرفة النوم ٣',bed3:'غرفة النوم ٤',bed4:'غرفة النوم ٥'};
-const sceneExits={
- exterior:[['ادخل المنزل',242,232,'hallway']],
- hallway:[['المطبخ',55,104,'kitchen'],['المعيشة',135,104,'living'],['الفناء',213,104,'yard'],['الطابق العلوي',404,66,'upstairs'],['القبو',376,182,'basement']],
- kitchen:[['المدخل',64,46,'hallway'],['الفناء',400,100,'yard']],
- living:[['المدخل',250,46,'hallway']],
- yard:[['المدخل',41,118,'hallway'],['المطبخ',121,118,'kitchen']],
- basement:[['اصعد',432,108,'hallway']],
- upstairs:[['انزل',40,112,'hallway'],['غرفة ١',111,106,'bed0'],['غرفة ٢',171,106,'bed1'],['غرفة ٣',231,106,'bed2'],['غرفة ٤',291,106,'bed3'],['غرفة ٥',351,106,'bed4'],['الرئيسية',410,102,'master'],['العلية',332,72,'attic']],
- master:[['الممر',240,112,'upstairs']],
- attic:[['انزل',90,116,'upstairs']],
- bed0:[['الممر',240,108,'upstairs']],bed1:[['الممر',240,108,'upstairs']],bed2:[['الممر',240,108,'upstairs']],bed3:[['الممر',240,108,'upstairs']],bed4:[['الممر',240,108,'upstairs']]
-};
-
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
-function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
-function line(x1,y1,x2,y2,c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
-function text(str,x,y,c='#eee',size=10,align='center'){ctx.fillStyle=c;ctx.font='bold '+size+'px "Courier New", monospace';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(str,Math.round(x),Math.round(y))}
+const W=640,H=360,canvas=document.getElementById('c'),ctx=c.getContext('2d');
+const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+const state={scene:'exterior',night:false,minutes:510,hatch:false,fade:0,mouse:{x:-1,y:-1}};
+const names={exterior:'الحديقة الأمامية',hallway:'إلى أين أذهب؟',kitchen:'المطبخ',living:'غرفة المعيشة',yard:'الحديقة الخلفية',basement:'القبو',upstairs:'رواق الطابق العلوي',master:'غرفة النوم الرئيسية',attic:'العلية',bed0:'غرفة 1',bed1:'غرفة 2',bed2:'غرفة 3',bed3:'غرفة 4',bed4:'غرفة 5'};
+const exits={exterior:[['ادخل المنزل',329,340,'hallway']],hallway:[['المطبخ',86,146,'kitchen'],['المعيشة',210,146,'living'],['الحديقة',333,146,'yard'],['الطابق العلوي',562,96,'upstairs'],['القبو',523,232,'basement']],kitchen:[['المدخل',150,100,'hallway'],['الحديقة',520,100,'yard']],living:[['المدخل',92,152,'hallway']],yard:[['المدخل',62,150,'hallway'],['المطبخ',156,150,'kitchen']],basement:[['المدخل',556,148,'hallway']],upstairs:[['الأسفل',68,112,'hallway'],['غرفة 1',129,134,'bed0'],['غرفة 2',197,106,'bed1'],['غرفة 3',265,134,'bed2'],['غرفة 4',333,106,'bed3'],['غرفة 5',401,134,'bed4'],['الماستر',520,112,'master']],master:[['المدخل',330,128,'upstairs']],attic:[['المدخل',470,118,'upstairs']],bed0:[['المدخل',300,128,'upstairs']],bed1:[['المدخل',300,128,'upstairs']],bed2:[['المدخل',300,128,'upstairs']],bed3:[['المدخل',300,128,'upstairs']],bed4:[['المدخل',300,128,'upstairs']]};
+function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x|0,y|0,w|0,h|0)}function circle(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}function line(x,y,x2,y2,col,w=1){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}function text(s,x,y,col='#e7edf8',size=13,align='center'){ctx.fillStyle=col;ctx.font='bold '+size+'px Tahoma,sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+function grad(y,h,a,b){const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,a);g.addColorStop(1,b);ctx.fillStyle=g;ctx.fillRect(0,y,W,h)}
 function inside(p,r){return p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h}
-function exitRect(label,cx,cy){const w=label.length*6.2+14;return{x:cx-w/2,y:cy-8,w,h:17,label}}
-function getExits(){return (sceneExits[state.scene]||[]).filter(e=>e[3]!=='attic'||state.hatch).map(e=>{const r=exitRect(e[0],e[1],e[2]);r.to=e[3];return r})}
-
-function room(wall,floor){
- rect(0,0,W,H,wall);rect(0,FLOOR,W,H-FLOOR,floor);rect(0,FLOOR-4,W,4,'rgba(0,0,0,.35)');
- for(let x=0;x<W;x+=46)rect(x,FLOOR+7,1,H-FLOOR,'rgba(0,0,0,.14)');
- rect(0,0,W,24,'rgba(4,7,15,.35)');
-}
-function windowAt(x,y,w,h){
- rect(x-3,y-3,w+6,h+6,state.night?'#39435c':'#d7d1bd');rect(x,y,w,h,state.night?'#10192d':'#9fb6d0');
- rect(x+w/2-1,y,2,h,state.night?'#39435c':'#3c4560');rect(x,y+h/2-1,w,2,state.night?'#39435c':'#3c4560');
- if(state.night)circle(x+w*.7,y+h*.3,4,'#e6ecf7');
-}
-function player(t){
- const x=244,y=240+Math.sin(t*2)*.5;
- circle(x+7,y+1,10,'rgba(0,0,0,.22)');rect(x+3,y-22,9,18,state.night?'#283044':'#435064');rect(x+1,y-39,13,17,state.night?'#555260':'#8a8f9c');
- rect(x-1,y-37,3,14,'#8a8f9c');rect(x+14,y-37,3,14,'#8a8f9c');rect(x+3,y-53,10,13,'#e8b48c');rect(x+2,y-56,12,5,'#4a2f22');
-}
-
-function drawExterior(){
- rect(0,0,W,196,state.night?'#10182d':'#9fb9d2');
- if(state.night){for(let i=0;i<32;i++)circle((i*73)%W,(i*37)%140,1,'#e7ebff');circle(400,50,13,'#e6ecf7')}else circle(405,52,15,'#fff0bd');
- rect(0,196,W,74,state.night?'#1e3324':'#6f9a5a');
- rect(120,92,232,108,state.night?'#20293d':'#7d93ad');
- ctx.fillStyle=state.night?'#111a2b':'#26344a';ctx.beginPath();ctx.moveTo(118,98);ctx.lineTo(242,44);ctx.lineTo(366,98);ctx.closePath();ctx.fill();
- for(const x of [154,196,270,312])windowAt(x,112,26,32);
- rect(226,148,32,52,'#76563b');rect(214,200,56,7,'#8f7a63');
- rect(392,150,10,60,'#5a4030');circle(398,142,36,state.night?'#18301e':'#47723c');circle(378,140,24,state.night?'#18301e':'#5f8f4f');
-}
-function drawYard(){
- rect(0,0,W,196,state.night?'#10182d':'#9fb9d2');rect(0,196,W,74,state.night?'#1e3324':'#6f9a5a');
- rect(0,60,170,156,state.night?'#20293d':'#7d93ad');rect(25,130,34,86,'#76563b');rect(105,130,34,86,'#76563b');
- for(let x=0;x<W;x+=22)rect(x,96,15,50,state.night?'#453b2f':'#c9b491');
- circle(326,110,40,state.night?'#18301e':'#47723c');rect(320,120,12,90,'#5a4030');
-}
-function drawAttic(){
- rect(0,0,W,H,state.night?'#1a1610':'#4a4238');for(let x=30;x<W;x+=48)line(x,0,x+20,205,'#5a4e3e',3);rect(0,FLOOR,W,H-FLOOR,'#6a5238');
- circle(240,70,25,state.night?'#0e1526':'#9fb6d0');rect(40,150,60,64,'#9a7a4e');rect(170,168,70,46,'#7a5a3a');rect(360,152,34,45,'#5a4030');
-}
-
-function drawRoom(t){
- const s=state.scene;let wall=state.night?'#242c43':'#657497',floor=state.night?'#30251e':'#8a6547';
- if(s==='kitchen'){wall=state.night?'#2a3450':'#6a7ba0';floor=state.night?'#3f2f24':'#9a7550'}
- if(s==='living')wall=state.night?'#262440':'#6b6a93';
- if(s==='basement'){wall=state.night?'#181c24':'#3f4550';floor=state.night?'#1c1c1c':'#4a4a4a'}
- if(s.startsWith('bed'))wall=state.night?'#2a2844':'#7d7ba8';
- if(s==='master')wall=state.night?'#2a2440':'#7a6a94';
- room(wall,floor);
- if(s==='hallway'){rect(24,118,62,96,'#141a2a');rect(104,118,62,96,'#141a2a');rect(184,116,58,98,'#8a6a44');for(let i=0;i<8;i++)rect(340+i*14,214-i*14,24,14,'#7a5a3e');rect(346,190,60,24,'#0c0f18')}
- if(s==='kitchen'){windowAt(150,56,96,54);rect(20,150,340,10,'#e8e2d2');rect(20,160,340,54,'#b09a78');rect(96,142,52,10,'#5c666e');rect(120,120,4,24,'#b8c0c8');rect(113,120,2,24,'#74b9ed');rect(190,130,66,20,'#3c4148');rect(196,117,22,14,'#8a9298');rect(24,96,58,118,'#dfe6ea');rect(372,118,56,96,'#76563b')}
- if(s==='living'){windowAt(40,58,90,56);rect(300,96,76,42,'#20242c');rect(304,100,68,32,'#5593bb');rect(120,168,150,46,'#4f6a7a');rect(120,160,150,14,'#5d7d8e');rect(120,226,170,26,'#7a4f4a')}
- if(s==='basement'){rect(24,96,70,118,'#5a5f68');rect(44,136,30,22,'#17161a');circle(58,149,5,'#ff9940');rect(330,92,54,122,'#9aa0a8');rect(200,160,40,54,'#9a7a4e')}
- if(s==='upstairs'){for(let i=0;i<5;i++){const x=90+i*60;rect(x,118,42,96,'#765a3c');rect(x+15,128,12,10,'#c9c2a8');text(String(i+1),x+21,133,'#352b20',8)}rect(204,30,72,14,state.hatch?'#080a10':'#7a5a3e');if(!state.hatch){line(240,44,240,68,'#ddd0ae');circle(240,70,5,'#c8543c')}else for(let i=0;i<5;i++)rect(214,44+i*10,52,5,'#7a5a3e')}
- if(s.startsWith('bed')){rect(40,120,70,94,'#765a3c');rect(268,134,16,80,'#5a4030');rect(280,158,116,42,'#9fb6d0');rect(198,172,40,44,'#8a6a48');rect(438,186,16,30,'#a06a4a');circle(446,178,14,'#47723c')}
- if(s==='master'){rect(160,128,180,26,'#4a3424');rect(164,154,172,56,'#b9aaca');rect(172,144,56,18,'#f0ece0');rect(272,144,56,18,'#f0ece0');rect(108,168,46,48,'#8a6a48');rect(346,168,46,48,'#8a6a48');rect(110,148,42,18,'#12141c');text(clockTime(),131,157,'#6ff0ff',9);rect(400,120,66,100,'#765a3c')}
- player(t);
-}
-
-function clockTime(){const h=String(Math.floor(state.minutes/60)%24).padStart(2,'0');const m=String(Math.floor(state.minutes%60)).padStart(2,'0');return h+':'+m}
-function drawExit(r,hot){rect(r.x,r.y,r.w,r.h,hot?'#2b3f63':'#1a2440');ctx.strokeStyle=hot?'#8fb6e8':'#5b6f96';ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);text(r.label,r.x+r.w/2,r.y+r.h/2+1,hot?'#fff':'#cdd8ee',9)}
-
-function draw(t){
- ctx.clearRect(0,0,W,H);
- if(state.scene==='exterior')drawExterior();else if(state.scene==='yard')drawYard();else if(state.scene==='attic')drawAttic();else drawRoom(t);
- for(const r of getExits())drawExit(r,inside(state.mouse,r));
- rect(0,0,W,24,'rgba(6,8,16,.72)');text(titles[state.scene],240,13,'#dfe6f4',12);text(clockTime(),444,13,'#b9c9e6',10);circle(464,13,5,state.night?'#cdd8ee':'#f7e7b0');
- if(state.scene==='master'&&inside(state.mouse,{x:108,y:146,w:46,h:22}))drawTooltip('اضغط لتغيير النهار والليل');
- if(state.scene==='upstairs'&&inside(state.mouse,{x:198,y:24,w:84,h:60}))drawTooltip('اسحب الحبل لفتح العلية');
- if(state.fade>0){rect(0,0,W,H,'rgba(0,0,0,'+state.fade+')');state.fade=Math.max(0,state.fade-.04)}
-}
-function drawTooltip(label){const w=label.length*6.2+14;const x=240-w/2;rect(x,82,w,18,'#2b3f63');ctx.strokeStyle='#8fb6e8';ctx.strokeRect(x+.5,82.5,w-1,17);text(label,240,91,'#fff',9)}
-function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-canvas.addEventListener('pointermove',e=>state.mouse=pointerPos(e));
-canvas.addEventListener('pointerleave',()=>state.mouse={x:-1,y:-1});
-canvas.addEventListener('pointerdown',e=>{
- const p=pointerPos(e);
- if(state.scene==='master'&&inside(p,{x:108,y:146,w:46,h:22})){
-  state.night=!state.night;state.minutes=state.night?1300:510;return;
- }
- if(state.scene==='upstairs'&&inside(p,{x:198,y:24,w:84,h:60})){
-  state.hatch=!state.hatch;return;
- }
- for(const r of getExits())if(inside(p,r)){state.scene=r.to;state.fade=.8;return}
-});
-
-let last=performance.now(),elapsed=0;
-function frame(now){
- const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;state.minutes=(state.minutes+dt*1.2)%1440;draw(elapsed);requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-</script>
-</body>
-</html>
+function exitRect(label,cx,cy){ctx.font='bold 13px Tahoma,sans-serif';const w=ctx.measureText(label).width+24;return{x:cx-w/2,y:cy-13,w,h:26,label}}
+function currentExits(){let a=exits[state.scene]||[];if(state.scene==='upstairs'&&state.hatch)a=a.concat([['العلية',466,62,'attic']]);return a.map(e=>{let r=exitRect(e[0],e[1],e[2]);r.to=e[3];return r})}
+function player(t){let x=320+Math.sin(t)*3,y=300+Math.sin(t*2)*.5;circle(x+12,y+2,12,'rgba(0,0,0,.25)');rect(x,y-34,24,34,state.night?'#253044':'#667791');rect(x+3,y-54,18,22,state.night?'#b48a67':'#efc39a');rect(x+2,y-58,20,7,'#46301f');rect(x-4,y-32,7,24,'#667791');rect(x+21,y-32,7,24,'#667791');rect(x+3,y-20,7,22,state.night?'#1d2533':'#3d4a5e');rect(x+14,y-20,7,22,state.night?'#1d2533':'#3d4a5e')}
+function room(w1,w2,f1,f2){grad(0,284,w1,w2);grad(284,76,f1,f2);rect(0,276,W,8,'#30394d');rect(0,284,W,2,'rgba(255,255,255,.08)');for(let i=0;i<W;i+=50)rect(i,292,1,68,'rgba(0,0,0,.12)')}
+function windowAt(x,y,w,h){rect(x-5,y-5,w+10,h+10,'#d7dde6');rect(x,y,w,h,state.night?'#0b1120':'#9fb6d0');rect(x+w/2-1,y,2,h,'#d7dde6');rect(x,y+h/2-1,w,2,'#d7dde6');if(state.night)circle(x+w*.7,y+h*.25,5,'#e8eef9')}
+function exterior(t){grad(0,250,state.night?'#080d1c':'#8fb4dc',state.night?'#141d38':'#d2e2ef');rect(0,250,W,110,state.night?'#1b2f22':'#6f9a5a');if(state.night){circle(536,62,16,'#e8eef9')}else{circle(536,62,17,'#fff6d8')}rect(172,112,296,190,state.night?'#1e2739':'#7d93ad');ctx.fillStyle=state.night?'#0d1424':'#27354c';ctx.beginPath();ctx.moveTo(160,118);ctx.lineTo(320,46);ctx.lineTo(480,118);ctx.fill();for(let x of [196,258,402,464])windowAt(x,140,38,46);rect(298,208,62,92,'#8a6a44');rect(286,300,86,6,'#8f7a63');circle(600,182,50,state.night?'#132617':'#3f6b3a');rect(594,206,12,100,'#5a4030')}
+function hallway(t){room('#5f6f96','#41506f','#8a6547','#503822');rect(38,168,96,116,'#0d1120');rect(162,168,96,116,'#0d1120');rect(292,164,82,120,'#8a6a44');for(let i=0;i<10;i++)rect(470+i*17,284-i*16,22,16,'#7a5a3e');rug(196,306,250,34,'#5a4a6a');plant(96,236,1.25);player(t)}
+function kitchen(t){room('#6d7ea4','#3a4663','#9a7550','#503822');windowAt(258,56,108,92);rect(18,200,604,84,'#b89e78');rect(24,118,92,166,'#dbe2e7');rect(178,192,84,10,'#5c666e');rect(216,158,5,34,'#c0c8d0');rect(296,178,112,22,'#3d434c');circle(330,191,7,'#22262c');circle(376,191,7,'#22262c');rug(230,312,200,30,'#7a4f4a');player(t)}
+function living(t){room('#6f6d99','#3b3a5c','#8a6547','#503822');windowAt(64,54,108,76);rect(186,212,214,72,'#4f6a7a');rect(186,212,214,26,'#5d7d8e');rect(452,216,142,66,'#6b4f36');rect(464,152,116,64,'#20242c');rect(472,160,100,48,'#5593bb');rug(140,302,290,44,'#7a4f4a');player(t)}
+function yard(t){grad(0,220,state.night?'#0a1020':'#a9c6e0',state.night?'#16203a':'#d6e6f0');rect(0,212,W,148,state.night?'#1d3324':'#74a05e');for(let x=-10;x<W;x+=34){rect(x,118,24,96,'#c9b491')}rect(0,56,192,228,'#7d93ad');rect(30,176,52,108,'#8a6a44');rect(122,176,52,108,'#8a6a44');rect(262,258,88,7,'#b8a888');rect(516,176,13,108,'#5a4030');player(t)}
+function basement(t){room('#464c58','#2c323c','#4a4a4a','#2a2a2a');rect(30,118,96,166,'#5c626c');rect(472,108,74,176,'#9aa0a8');rect(238,200,56,84,'#9a7a4e');rect(372,200,39,46,'#6a4a30');player(t)}
+function upstairs(t){room('#6d7ba4','#3a4463','#8a6547','#503822');rect(272,34,104,18,state.hatch?'#080b12':'#8a6a48');if(!state.hatch){line(324,52,324,82,'#cfc7ae');circle(324,88,7,'#c8543c')}else for(let i=0;i<5;i++)rect(286,52+i*14,68,8,'#8a6a48');for(let i=0;i<5;i++){let x=100+i*68;rect(x,150,58,134,'#8a6a48');text(i+1,x+29,169,'#352b20',10)}rect(468,138,104,146,'#8a6a48');rug(96,308,356,38,'#5a4a6a');player(t)}
+function bed(n,t){room(n%2?'#5d7d74':'#5e6d92',n%2?'#42605a':'#46536f','#8a6547','#503822');windowAt(468,54,112,92);rect(22,214,234,78,'#8a5f3f');rect(34,154,210,140,n%2?'#c7b083':'#2b3550');rect(258,236,44,52,'#8d6740');rect(318,186,128,98,'#c9a878');player(t)}
+function master(t){room('#6f5f8a','#42355c','#8a6547','#503822');windowAt(66,56,126,96);rect(150,200,286,84,'#8a5f3f');rect(162,140,260,144,'#3e3455');rect(84,236,52,52,'#8d6740');rect(92,214,40,18,'#12141c');text(time(),112,223,'#6ff0ff',11);rect(572,128,52,160,'#8a6a48');player(t)}
+function attic(t){grad(0,284,'#4a4238','#171310');rect(0,284,W,76,'#6a5238');circle(320,84,34,'#3c3020');circle(320,84,27,state.night?'#0c1424':'#9fb6d0');rect(46,208,74,76,'#9a7a4e');rect(212,226,88,58,'#7a5a3a');rect(438,176,49,60,'#5a4030');player(t)}
+function rug(x,y,w,h,col){rect(x,y,w,h,col);rect(x+8,y+8,w-16,h-16,'rgba(255,255,255,.10)')}function plant(x,y,s){rect(x,y+22*s,22*s,18*s,'#9c5f42');circle(x+11*s,y+14*s,13*s,'#3e6b3a')}
+function time(){let h=String(Math.floor(state.minutes/60)%24).padStart(2,'0'),m=String(Math.floor(state.minutes%60)).padStart(2,'0');return h+':'+m}
+const draw={exterior,hallway,kitchen,living,yard,basement,upstairs,master,attic,bed0:t=>bed(0,t),bed1:t=>bed(1,t),bed2:t=>bed(2,t),bed3:t=>bed(3,t),bed4:t=>bed(4,t)};
+function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function clockRect(){return{x:92,y:214,w:40,h:18}}
+canvas.addEventListener('pointerdown',e=>{let p=pos(e);if(state.scene==='master'&&inside(p,clockRect())){state.night=!state.night;state.minutes=state.night?1300:510;return}if(state.scene==='upstairs'&&inside(p,{x:268,y:30,w:112,h:70})&&!state.hatch){state.hatch=true;return}for(let r of currentExits())if(inside(p,r)){state.scene=r.to;state.fade=1;return}});canvas.addEventListener('pointermove',e=>state.mouse=pos(e));canvas.addEventListener('pointerleave',()=>state.mouse={x:-1,y:-1});
+let last=performance.now(),t=0;function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;state.minutes=(state.minutes+dt*1.2)%1440;ctx.clearRect(0,0,W,H);(draw[state.scene]||exterior)(t);for(let r of currentExits()){let hot=inside(state.mouse,r);rect(r.x,r.y,r.w,r.h,hot?'#2c4266':'#16203a');ctx.strokeStyle=hot?'#9dc2f0':'#54688f';ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);text(r.label,r.x+r.w/2,r.y+r.h/2+1,hot?'#fff':'#cfd9ee',13)}rect(0,0,W,30,'rgba(5,7,14,.66)');text(names[state.scene],320,16,'#e2e9f6',14);text(time(),596,16,'#a3b4d2',13,'right');if(state.fade>0){rect(0,0,W,H,'rgba(0,0,0,'+state.fade+')');state.fade=Math.max(0,state.fade-dt*3.5)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
