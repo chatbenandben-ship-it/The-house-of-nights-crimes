@@ -10,8 +10,8 @@
 <body><div id="stage"><canvas id="c" width="640" height="360"></canvas><div id="hint">اضغط الأزرار للتنقل · الساعة في غرفة النوم تتبع النهار والليل</div></div>
 <script>
 'use strict';
-const W=640,H=360,canvas=document.getElementById('c'),ctx=c.getContext('2d');
-const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+const W=640,H=360,canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
 const state={scene:'exterior',night:false,minutes:510,hatch:false,fade:0,mouse:{x:-1,y:-1}};
 const names={exterior:'الحديقة الأمامية',hallway:'إلى أين أذهب؟',kitchen:'المطبخ',living:'غرفة المعيشة',yard:'الحديقة الخلفية',basement:'القبو',upstairs:'رواق الطابق العلوي',master:'غرفة النوم الرئيسية',attic:'العلية',bed0:'غرفة 1',bed1:'غرفة 2',bed2:'غرفة 3',bed3:'غرفة 4',bed4:'غرفة 5'};
 const exits={exterior:[['ادخل المنزل',329,340,'hallway']],hallway:[['المطبخ',86,146,'kitchen'],['المعيشة',210,146,'living'],['الحديقة',333,146,'yard'],['الطابق العلوي',562,96,'upstairs'],['القبو',523,232,'basement']],kitchen:[['المدخل',150,100,'hallway'],['الحديقة',520,100,'yard']],living:[['المدخل',92,152,'hallway']],yard:[['المدخل',62,150,'hallway'],['المطبخ',156,150,'kitchen']],basement:[['المدخل',556,148,'hallway']],upstairs:[['الأسفل',68,112,'hallway'],['غرفة 1',129,134,'bed0'],['غرفة 2',197,106,'bed1'],['غرفة 3',265,134,'bed2'],['غرفة 4',333,106,'bed3'],['غرفة 5',401,134,'bed4'],['الماستر',520,112,'master']],master:[['المدخل',330,128,'upstairs']],attic:[['المدخل',470,118,'upstairs']],bed0:[['المدخل',300,128,'upstairs']],bed1:[['المدخل',300,128,'upstairs']],bed2:[['المدخل',300,128,'upstairs']],bed3:[['المدخل',300,128,'upstairs']],bed4:[['المدخل',300,128,'upstairs']]};
